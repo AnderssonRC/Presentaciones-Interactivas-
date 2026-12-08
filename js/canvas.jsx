@@ -95,6 +95,10 @@ function migrarContenido(slide) {
   });
 }
 
+/* Colores de texto por defecto que se adaptan al tema cuando la diapositiva
+   no tiene fondo propio (ver CanvasElemento). */
+const COLOR_SEGUN_TEMA = { '#0b0f0c': 'var(--slide-ink)', '#2b312b': 'var(--slide-text)' };
+
 /* Crea un elemento nuevo, centrado en el lienzo según su tipo. */
 function nuevoElemento(tipo) {
   const base = { id: AIP.uid(), tipo, anim: 'fade', orden: 0 };
@@ -124,7 +128,7 @@ function urlEmbed(url) {
 /* Render de un único elemento dentro del lienzo (coordenadas 1920x1080).
    `previewOn` (modo editable): cuando es true fuerza la animación aunque no
    haya hover — lo activa el botón "Previsualizar" de la toolbar. */
-function CanvasElemento({ el, editable, selected, editing, onSelect, onEditText, onChange, replayKey, previewOn, editRef }) {
+function CanvasElemento({ el, editable, selected, editing, onSelect, onEditText, onChange, replayKey, previewOn, editRef, colorAuto }) {
   const dragRef = React.useRef(null);
   const textRef = React.useRef(null); // nodo contentEditable, mientras está en edición
 
@@ -206,7 +210,11 @@ function CanvasElemento({ el, editable, selected, editing, onSelect, onEditText,
     const ox = el.x, oy = el.y;
     let movio = false;
     const move = (ev) => {
-      if (Math.abs(ev.clientX - startX) > 3 || Math.abs(ev.clientY - startY) > 3) movio = true;
+      // Umbral de 6 px: un pequeño temblor de la mano (o del dedo en una
+      // tableta) al hacer el segundo clic ya no cuenta como «arrastrar».
+      // Antes con 3 px el temblor movía la caja y anulaba la entrada a editar.
+      if (!movio && Math.abs(ev.clientX - startX) <= 6 && Math.abs(ev.clientY - startY) <= 6) return;
+      movio = true;
       // Acotado a [0, 1920-w] / [0, 1080-h]: el elemento nunca queda fuera
       // del lienzo al arrastrarlo (antes no había límite).
       const nx = clampPos(Math.round(ox + (ev.clientX - startX) / s), 0, 1920 - el.w);
@@ -268,8 +276,13 @@ function CanvasElemento({ el, editable, selected, editing, onSelect, onEditText,
       display: 'flex', flexDirection: 'column',
       justifyContent: el.align === 'center' ? 'center' : 'flex-start',
     };
+    // Colores por defecto (casi negros) + fondo del tema: en modo noche el
+    // fondo de la diapositiva es oscuro y ese texto quedaba negro sobre negro.
+    // Si la diapositiva NO tiene fondo propio, esos colores siguen al tema
+    // (oscuros de día, claros de noche). Con fondo propio se respetan tal cual.
+    const colorTexto = (colorAuto && COLOR_SEGUN_TEMA[String(el.color || '').toLowerCase()]) || el.color;
     const estiloTexto = {
-      color: animaColor ? undefined : el.color,
+      color: animaColor ? undefined : colorTexto,
       fontFamily: el.font, fontSize: el.size,
       fontWeight: el.peso, textAlign: el.align, lineHeight: 1.15,
       width: '100%', margin: 0, padding: 0,
@@ -395,9 +408,21 @@ function LienzoLibre({ slide, editable, selId, editingId, onSelect, onEditText, 
     : (fondo.tipo === 'color' && fondo.valor ? { background: fondo.valor } : {});
   const elementos = Array.isArray(slide.elementos) ? slide.elementos : [];
   const paso = pasoActual == null ? Infinity : pasoActual;
+  // Sin fondo propio, la diapositiva usa el fondo del tema (claro u oscuro).
+  const colorAuto = !(fondo.valor && (fondo.tipo === 'url' || fondo.tipo === 'color'));
+  // ¿El clic EMPEZÓ en el fondo vacío del lienzo? Solo entonces se
+  // deselecciona. Antes, si se apretaba dentro del texto en edición (p. ej.
+  // para seleccionar una palabra) y se soltaba fuera de la caja, el navegador
+  // mandaba el clic al fondo y la edición se cerraba sola.
+  const clicEnFondo = React.useRef(false);
   return (
     <div className="canvas-root" style={{ position: 'absolute', inset: 0, ...estiloFondo }}
-      onClick={() => editable && onSelect && onSelect(null)}>
+      onPointerDownCapture={(e) => { clicEnFondo.current = e.target === e.currentTarget; }}
+      onClick={(e) => {
+        if (!editable || !onSelect) return;
+        if (e.target !== e.currentTarget || !clicEnFondo.current) return;
+        onSelect(null);
+      }}>
       {elementos.map((el) => {
         const visible = editable || (el.orden || 0) <= paso;
         if (!visible) return null;
@@ -410,6 +435,7 @@ function LienzoLibre({ slide, editable, selId, editingId, onSelect, onEditText, 
             onChange={(next) => onChangeEl && onChangeEl(el.id, next)}
             replayKey={(replay || 0) + '-' + el.id}
             previewOn={previewOn}
+            colorAuto={colorAuto}
             editRef={editable && editingId === el.id ? editRef : undefined} />
         );
       })}

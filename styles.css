@@ -744,6 +744,7 @@ input, textarea, select { font-family: var(--font-body); color: inherit; }
   background: transparent; color: #F53711; font-weight: 700; font-size: 13px; cursor: pointer;
 }
 .lz-del:hover { background: color-mix(in oklch, #F53711 10%, transparent); }
+.lz-del:disabled { opacity: .38; cursor: default; background: transparent; }
 .lz-status { font-size: 12.5px; color: var(--muted); padding-right: 6px; }
 /* ---- Confeti de la pantalla de equipo ganador (presenter.jsx) ---- */
 @keyframes confetiCae {

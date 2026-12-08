@@ -735,24 +735,34 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
 
         <span className="lz-div" />
 
-        {/* --- Categorías del elemento seleccionado --- */}
-        {esTexto && (
-          <React.Fragment>
-            <LzMenu id="fuente" label="Fuente" abierto={menu === 'fuente'} onToggle={toggle}>
+        {/* --- Categorías del elemento seleccionado ---
+            TODOS los botones se dibujan SIEMPRE (apagados si no aplican).
+            Antes aparecían solo al seleccionar un texto: la barra saltaba a
+            dos filas, la diapositiva se movía y se achicaba justo antes del
+            segundo clic (el de «editar»), el clic caía fuera del texto, se
+            deseleccionaba, la barra volvía a una fila… y así en bucle
+            («se abre y se cierra»). Con la barra fija, el lienzo no se mueve. */}
+        <React.Fragment>
+            <LzMenu id="fuente" label="Fuente" abierto={menu === 'fuente'} onToggle={toggle} disabled={!esTexto}>
+              {esTexto && <React.Fragment>
               <div className="lz-pop-title">Fuente</div>
               <select value={elemento.font} onChange={(e) => set({ font: e.target.value })} style={selStyle}>
                 {FONTS.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
               </select>
+              </React.Fragment>}
             </LzMenu>
 
-            <LzMenu id="tam" label="Tamaño" abierto={menu === 'tam'} onToggle={toggle}>
+            <LzMenu id="tam" label="Tamaño" abierto={menu === 'tam'} onToggle={toggle} disabled={!esTexto}>
+              {esTexto && <React.Fragment>
               <div className="lz-pop-title">Tamaño</div>
               <select value={elemento.size} onChange={(e) => set({ size: Number(e.target.value) })} style={selStyle}>
                 {TAMANOS.map((s) => <option key={s} value={s}>{s} px</option>)}
               </select>
+              </React.Fragment>}
             </LzMenu>
 
-            <LzMenu id="color" label="Color" abierto={menu === 'color'} onToggle={toggle}>
+            <LzMenu id="color" label="Color" abierto={menu === 'color'} onToggle={toggle} disabled={!esTexto}>
+              {esTexto && <React.Fragment>
               <div className="lz-pop-title">Color del texto</div>
               <div className="lz-hint" style={{ marginBottom: 6 }}>
                 Selecciona una parte del texto para pintar solo esa parte; sin selección, se pinta todo.
@@ -772,9 +782,11 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
                   title="Color personalizado"
                   style={{ width: 28, height: 28, border: '1px solid var(--line)', borderRadius: 8, background: 'none', padding: 0, cursor: 'pointer' }} />
               </div>
+              </React.Fragment>}
             </LzMenu>
 
-            <LzMenu id="peso" label="Peso" abierto={menu === 'peso'} onToggle={toggle}>
+            <LzMenu id="peso" label="Peso" abierto={menu === 'peso'} onToggle={toggle} disabled={!esTexto}>
+              {esTexto && <React.Fragment>
               <div className="lz-pop-title">Grosor</div>
               <select value={elemento.peso} onChange={(e) => set({ peso: Number(e.target.value) })} style={selStyle}>
                 <option value={400}>Normal</option>
@@ -783,9 +795,11 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
                 <option value={700}>Negrita</option>
                 <option value={800}>Extra-negrita</option>
               </select>
+              </React.Fragment>}
             </LzMenu>
 
-            <LzMenu id="align" label="Alinear" abierto={menu === 'align'} onToggle={toggle}>
+            <LzMenu id="align" label="Alinear" abierto={menu === 'align'} onToggle={toggle} disabled={!esTexto}>
+              {esTexto && <React.Fragment>
               <div className="lz-pop-title">Alineación</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {[['left', '⬅'], ['center', '⬌'], ['right', '➡']].map(([v, lbl]) => (
@@ -793,24 +807,26 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
                     className={'btn btn-sm' + (elemento.align === v ? ' btn-primary' : '')} style={{ flex: 1, fontSize: 16 }}>{lbl}</button>
                 ))}
               </div>
+              </React.Fragment>}
             </LzMenu>
 
             <span className="lz-div" />
-          </React.Fragment>
-        )}
+        </React.Fragment>
 
-        {/* Contenido / URL del medio (imagen y video) */}
-        {hay && !esTexto && (
-          <LzMenu id="src" label={elemento.tipo === 'video' ? 'URL del video' : 'URL de la imagen'} abierto={menu === 'src'} onToggle={toggle}>
+        {/* Contenido / URL del medio (imagen y video). Siempre visible (apagado
+            si no es imagen/video) y con la misma etiqueta, para que la barra
+            no cambie de ancho. */}
+        <LzMenu id="src" label="Enlace" abierto={menu === 'src'} onToggle={toggle} disabled={!hay || esTexto}>
+          {hay && !esTexto && <React.Fragment>
             <div className="lz-pop-title">{elemento.tipo === 'video' ? 'Video (YouTube/Vimeo)' : 'Imagen'}</div>
             <input type="text" value={elemento.valor || ''} onChange={(e) => set({ valor: e.target.value })}
               placeholder="https://…" style={{ width: 260 }} />
-          </LzMenu>
-        )}
+          </React.Fragment>}
+        </LzMenu>
 
         {/* Animación (cualquier elemento; "Cambio de color" solo en texto) */}
-        {hay && (
-          <LzMenu id="anim" label="Animación" abierto={menu === 'anim'} onToggle={toggle}>
+        <LzMenu id="anim" label="Animación" abierto={menu === 'anim'} onToggle={toggle} disabled={!hay}>
+          {hay && <React.Fragment>
             <div className="lz-pop-title">Animación</div>
             <select value={elemento.anim || 'none'} onChange={(e) => set({ anim: e.target.value })} style={selStyle}>
               {ANIMS.filter((a) => esTexto || a.id !== 'colorShift').map((a) => (
@@ -821,22 +837,22 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
               Las continuas (latido, vibrar, cambio de color) se repiten siempre.
               {elemento.anim === 'colorShift' && ' El color del texto cambia solo.'}
             </div>
-          </LzMenu>
-        )}
+          </React.Fragment>}
+        </LzMenu>
 
         {/* Orden de revelado */}
-        {hay && (
-          <LzMenu id="orden" label="Orden" abierto={menu === 'orden'} onToggle={toggle}>
+        <LzMenu id="orden" label="Orden" abierto={menu === 'orden'} onToggle={toggle} disabled={!hay}>
+          {hay && <React.Fragment>
             <div className="lz-pop-title">Orden de revelado</div>
             <input type="number" min="0" step="1" value={elemento.orden || 0}
               onChange={(e) => set({ orden: Math.max(0, Number(e.target.value) || 0) })} style={{ width: 120 }} />
             <div className="lz-hint">En Presentar aparecen de menor a mayor. Igual número = juntos.</div>
-          </LzMenu>
-        )}
+          </React.Fragment>}
+        </LzMenu>
 
         {/* Posición y tamaño exactos */}
-        {hay && (
-          <LzMenu id="pos" label="Posición" abierto={menu === 'pos'} onToggle={toggle}>
+        <LzMenu id="pos" label="Posición" abierto={menu === 'pos'} onToggle={toggle} disabled={!hay}>
+          {hay && <React.Fragment>
             <div className="lz-pop-title">Posición y tamaño</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, width: 220 }}>
               {/* Acotado al lienzo de 1920×1080: sin esto, un valor a mano
@@ -850,19 +866,18 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
               <label className="lz-mini">Alto<input type="number" value={elemento.h}
                 onChange={(e) => set({ h: clampPos(Number(e.target.value) || 60, 60, 1080 - elemento.y) })} /></label>
             </div>
-          </LzMenu>
-        )}
+          </React.Fragment>}
+        </LzMenu>
 
-        {/* Empuja el borrar/estado a la derecha (pero permite el salto de fila) */}
+        {/* Empuja el borrar a la derecha (pero permite el salto de fila) */}
         <span style={{ flex: '1 1 0', minWidth: 0 }} />
 
-        {hay ? (
-          <button className="lz-del" onClick={onBorrar} title="Eliminar elemento seleccionado">🗑 Borrar</button>
-        ) : (
-          <span className="lz-status">
-            {totalElementos === 0 ? 'Añade un elemento para empezar.' : 'Haz clic en un elemento para editarlo.'}
-          </span>
-        )}
+        {/* Siempre presente (apagado sin selección) para no cambiar el ancho. */}
+        <button className="lz-del" onClick={onBorrar} disabled={!hay}
+          title={hay ? 'Eliminar elemento seleccionado'
+            : (totalElementos === 0 ? 'Añade un elemento para empezar.' : 'Haz clic en un elemento para editarlo.')}>
+          🗑 Borrar
+        </button>
       </div>
     </div>
   );
@@ -872,7 +887,7 @@ function LienzoToolbar({ elemento, onAgregar, onCambiar, onBorrar, fondo, onFond
    El popover se ancla a la izquierda del botón por defecto, pero si se saldría
    por el borde derecho del lienzo, se ancla a la derecha. La detección se hace
    al abrir, midiendo la posición real del botón y del contenedor de la barra. */
-function LzMenu({ id, label, abierto, onToggle, children }) {
+function LzMenu({ id, label, abierto, onToggle, children, disabled }) {
   const refBtn = React.useRef(null);
   const refPop = React.useRef(null);
   // 'left' (por defecto) o 'right': de qué lado del botón se alinea el popover.
@@ -897,10 +912,12 @@ function LzMenu({ id, label, abierto, onToggle, children }) {
 
   return (
     <div className="lz-menu" style={{ position: 'relative' }}>
-      <button ref={refBtn} className={'lz-btn' + (abierto ? ' open' : '')} onClick={() => onToggle(id)} aria-expanded={abierto}>
+      <button ref={refBtn} className={'lz-btn' + (abierto && !disabled ? ' open' : '')} onClick={() => onToggle(id)}
+        aria-expanded={abierto && !disabled} disabled={disabled}
+        title={disabled ? 'Selecciona un elemento del lienzo para usar esta opción' : undefined}>
         {label}<span className="lz-caret">▾</span>
       </button>
-      {abierto && (
+      {abierto && !disabled && (
         <div ref={refPop} className="lz-pop" style={estiloPop} onMouseDown={(e) => e.stopPropagation()}>
           {children}
         </div>
